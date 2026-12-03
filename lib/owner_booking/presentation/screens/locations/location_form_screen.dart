@@ -11,6 +11,7 @@ import 'package:turfpro_owner/owner_booking/presentation/screens/locations/steps
 import 'package:turfpro_owner/owner_booking/presentation/screens/locations/steps/step3_media.dart';
 import 'package:turfpro_owner/owner_booking/presentation/screens/locations/steps/step4_summary.dart';
 import 'package:turfpro_owner/owner_booking/presentation/screens/ground_form/ground_form_flow.dart';
+import 'package:turfpro_owner/owner_booking/presentation/widgets/onboarding_logout_dialog.dart';
 
 class LocationFormScreen extends StatefulWidget {
   final Map<String, dynamic>? locationData;
@@ -66,7 +67,7 @@ class _LocationFormScreenState extends State<LocationFormScreen> {
     if (currentStep > 1) {
       _cubit.goToStep(currentStep - 1);
     } else {
-      Navigator.pop(context);
+      handleOnboardingOrPop(context);
     }
   }
 
@@ -144,15 +145,22 @@ class _LocationFormScreenState extends State<LocationFormScreen> {
               break;
           }
 
-          return LocationFormLayout(
-            isEdit: isEdit,
-            currentStep: step,
-            title: title,
-            subtitle: subtitle,
-            isLoading: isSaving,
-            onNext: () => _onNext(step),
-            onBack: () => _onBack(step),
-            child: stepWidget,
+          return PopScope(
+            canPop: false,
+            onPopInvokedWithResult: (didPop, _) {
+              if (didPop) return;
+              _onBack(step);
+            },
+            child: LocationFormLayout(
+              isEdit: isEdit,
+              currentStep: step,
+              title: title,
+              subtitle: subtitle,
+              isLoading: isSaving,
+              onNext: () => _onNext(step),
+              onBack: () => _onBack(step),
+              child: stepWidget,
+            ),
           );
         },
       ),

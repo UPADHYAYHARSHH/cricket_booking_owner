@@ -239,26 +239,26 @@ class PendingApprovalScreen extends StatelessWidget {
                           });
                         }
                       },
-                      secondaryActionLabel: locationId != null && !isLocationVerified && !isLocationRejected
-                          ? 'Upload Documents'
-                          : null,
-                      onSecondaryAction: locationId != null
-                          ? () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => LocationDocumentsScreen(
-                                    locationId: locationId,
-                                    locationData: locationData,
-                                  ),
-                                ),
-                              ).then((_) {
-                                if (context.mounted) {
-                                  context.read<AuthCubit>().init();
-                                }
-                              });
-                            }
-                          : null,
+                      // secondaryActionLabel: locationId != null && !isLocationVerified && !isLocationRejected
+                      //     ? 'Upload Documents'
+                      //     : null,
+                      // onSecondaryAction: locationId != null
+                      //     ? () {
+                      //         Navigator.push(
+                      //           context,
+                      //           MaterialPageRoute(
+                      //             builder: (_) => LocationDocumentsScreen(
+                      //               locationId: locationId,
+                      //               locationData: locationData,
+                      //             ),
+                      //           ),
+                      //         ).then((_) {
+                      //           if (context.mounted) {
+                      //             context.read<AuthCubit>().init();
+                      //           }
+                      //         });
+                      //       }
+                      //     : null,
                     ),
 
                     const AppSizedBox(height: AppSizes.xxl),

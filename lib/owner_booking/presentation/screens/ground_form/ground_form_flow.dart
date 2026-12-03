@@ -14,6 +14,7 @@ import 'package:turfpro_owner/owner_booking/presentation/screens/ground_form/ste
 import 'package:turfpro_owner/owner_booking/presentation/screens/ground_form/steps/step4_schedule.dart';
 import 'package:turfpro_owner/owner_booking/presentation/screens/ground_form/steps/step5_pricing.dart';
 import 'package:turfpro_owner/owner_booking/presentation/screens/ground_form/steps/step7_review.dart';
+import 'package:turfpro_owner/owner_booking/presentation/widgets/onboarding_logout_dialog.dart';
 
 /// Entry point for the add / edit ground flow. A ground always belongs to a
 /// [locationId]. Pass [groundData] (the full Supabase row including
@@ -113,7 +114,7 @@ class _GroundFormFlowState extends State<GroundFormFlow> {
                   if (currentStep > 1) {
                     _cubit.goToStep(currentStep - 1);
                   } else {
-                    Navigator.pop(context);
+                    handleOnboardingOrPop(context);
                   }
                 },
                 child: Container(
@@ -227,7 +228,7 @@ class _GroundFormFlowState extends State<GroundFormFlow> {
             if (state is GroundFormReady && state.currentStep > 1) {
               _cubit.goToStep(state.currentStep - 1);
             } else {
-              Navigator.pop(context);
+              handleOnboardingOrPop(context);
             }
           },
           child: BlocBuilder<GroundFormCubit, GroundFormState>(

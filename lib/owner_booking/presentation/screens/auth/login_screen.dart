@@ -118,21 +118,19 @@ class _LoginScreenState extends State<LoginScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 20.0),
                     child: Column(
                       children: [
-                        /// Logo/Image placeholder
-                        Container(
-                          height: 160,
-                          width: double.infinity,
-                          decoration: BoxDecoration(
+                        /// Partner hero banner
+                        SizedBox(
+                          height: 220,
+                          child: ClipRRect(
                             borderRadius: BorderRadius.circular(
                               AppSizes.radiusLg,
                             ),
-                            color: AppColors.primaryDarkGreen,
-                          ),
-                          child: const Center(
-                            child: Icon(
-                              Icons.stadium_outlined,
-                              size: 80,
-                              color: AppColors.white,
+                            child: AspectRatio(
+                              aspectRatio: 935 / 1024,
+                              child: Image.asset(
+                                'assets/pngs/partner_login_banner.webp',
+                                fit: BoxFit.cover,
+                              ),
                             ),
                           ),
                         ),
