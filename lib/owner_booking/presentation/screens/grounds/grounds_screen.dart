@@ -71,14 +71,8 @@ class _GroundsScreenState extends State<GroundsScreen> {
       if (locations.length == 1) {
         locationId = locations.first['id'] as String;
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Pick a location above first, then add a ground to it.',
-            ),
-          ),
-        );
-        return;
+        locationId = await _pickLocationSheet(locations);
+        if (locationId == null || !mounted) return;
       }
     }
 
@@ -90,6 +84,80 @@ class _GroundsScreenState extends State<GroundsScreen> {
     );
     if (!mounted) return;
     _fetchGrounds();
+  }
+
+  Future<String?> _pickLocationSheet(List<Map<String, dynamic>> locations) {
+    return showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: AppColors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetCtx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Select Location',
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimaryLight,
+                ),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Choose which venue to add this ground to',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: AppColors.textSecondaryLight,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Flexible(
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: locations.length,
+                  separatorBuilder: (_, _) => const Divider(height: 1),
+                  itemBuilder: (_, index) {
+                    final loc = locations[index];
+                    final name = (loc['name']?.toString().trim().isNotEmpty == true)
+                        ? loc['name'].toString()
+                        : (loc['address']?.toString() ?? 'Location');
+                    final subtitle = [
+                      if (loc['address']?.toString().trim().isNotEmpty == true &&
+                          loc['address'].toString() != name)
+                        loc['address'].toString(),
+                      if (loc['city']?.toString().trim().isNotEmpty == true)
+                        loc['city'].toString(),
+                    ].join(' • ');
+                    return ListTile(
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                      leading: const Icon(
+                        Icons.location_on_outlined,
+                        color: AppColors.primaryDarkGreen,
+                      ),
+                      title: Text(
+                        name,
+                        style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                      ),
+                      subtitle: subtitle.isNotEmpty
+                          ? Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis)
+                          : null,
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => Navigator.pop(sheetCtx, loc['id'] as String?),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _openEditFlow(Map<String, dynamic> ground) async {

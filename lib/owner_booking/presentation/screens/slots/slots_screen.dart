@@ -597,7 +597,7 @@ class _SlotsScreenState extends State<SlotsScreen> {
                   gridDelegate:
                       const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 2,
-                    childAspectRatio: 2.2,
+                    mainAxisExtent: 96,
                     crossAxisSpacing: AppSizes.md,
                     mainAxisSpacing: AppSizes.md,
                   ),
@@ -755,9 +755,11 @@ class _SlotsScreenState extends State<SlotsScreen> {
               GridView.builder(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 2,
-                  childAspectRatio: 2.2,
+                  mainAxisExtent: MediaQuery.textScalerOf(context)
+                      .scale(96)
+                      .clamp(96.0, 140.0),
                   crossAxisSpacing: AppSizes.md,
                   mainAxisSpacing: AppSizes.md,
                 ),
@@ -881,6 +883,14 @@ class _SlotsScreenState extends State<SlotsScreen> {
         : "${(durationMins / 60).toStringAsFixed(1)} hr";
 
     final reasonController = TextEditingController();
+    final searchUserController = TextEditingController();
+    final nameController = TextEditingController();
+    final phoneController = TextEditingController();
+    final emailController = TextEditingController();
+    bool showUserDetails = false;
+    bool isSearchingUsers = false;
+    List<Map<String, dynamic>> userResults = [];
+    Map<String, dynamic>? selectedUser;
 
     showGeneralDialog(
       context: context,
@@ -895,24 +905,27 @@ class _SlotsScreenState extends State<SlotsScreen> {
           opacity: anim.value.clamp(0.0, 1.0),
           child: Transform.scale(
             scale: 0.85 + (curved.value.clamp(0.0, 1.2) * 0.15),
-            child: Dialog(
-              backgroundColor: Colors.transparent,
-              insetPadding: const EdgeInsets.symmetric(horizontal: 28),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: AppColors.white,
-                  borderRadius: BorderRadius.circular(AppSizes.radiusXxl),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.primaryDarkGreen.withValues(alpha: 0.2),
-                      blurRadius: 30,
-                      offset: const Offset(0, 12),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
+            child: StatefulBuilder(
+              builder: (ctx, setDialogState) => Dialog(
+                backgroundColor: Colors.transparent,
+                insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+                child: Container(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  decoration: BoxDecoration(
+                    color: AppColors.white,
+                    borderRadius: BorderRadius.circular(AppSizes.radiusXxl),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.primaryDarkGreen.withValues(alpha: 0.2),
+                        blurRadius: 30,
+                        offset: const Offset(0, 12),
+                      ),
+                    ],
+                  ),
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
                     // Gradient header
                     Container(
                       width: double.infinity,
@@ -1126,6 +1139,193 @@ class _SlotsScreenState extends State<SlotsScreen> {
                             ),
                             maxLines: 2,
                           ),
+                          const SizedBox(height: AppSizes.md),
+                          InkWell(
+                            borderRadius: BorderRadius.circular(AppSizes.radiusMd),
+                            onTap: () => setDialogState(() => showUserDetails = !showUserDetails),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppSizes.md,
+                                vertical: AppSizes.sm + 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.bgLight,
+                                borderRadius: BorderRadius.circular(AppSizes.radiusMd),
+                                border: Border.all(color: AppColors.borderLight),
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.person_add_alt_1_outlined,
+                                    size: 18,
+                                    color: AppColors.primaryDarkGreen,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      selectedUser != null
+                                          ? "User: ${selectedUser!['name'] ?? selectedUser!['email']}"
+                                          : "Add User Details (Optional)",
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.textPrimaryLight,
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                  Icon(
+                                    showUserDetails
+                                        ? Icons.keyboard_arrow_up_rounded
+                                        : Icons.keyboard_arrow_down_rounded,
+                                    color: AppColors.textSecondaryLight,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          if (showUserDetails) ...[
+                            const SizedBox(height: AppSizes.md),
+                            if (selectedUser != null)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: AppSizes.sm),
+                                child: Chip(
+                                  avatar: const Icon(Icons.verified_user_outlined, size: 16),
+                                  label: Text(
+                                    "Linked: ${selectedUser!['name'] ?? ''} (${selectedUser!['email'] ?? ''})",
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  onDeleted: () => setDialogState(() {
+                                    selectedUser = null;
+                                    searchUserController.clear();
+                                  }),
+                                ),
+                              )
+                            else ...[
+                              TextField(
+                                controller: searchUserController,
+                                onChanged: (val) async {
+                                  if (val.trim().length < 2) {
+                                    setDialogState(() => userResults = []);
+                                    return;
+                                  }
+                                  setDialogState(() => isSearchingUsers = true);
+                                  final results = await context.read<SlotCubit>().searchUsers(val);
+                                  if (ctx.mounted) {
+                                    setDialogState(() {
+                                      userResults = results;
+                                      isSearchingUsers = false;
+                                    });
+                                  }
+                                },
+                                decoration: InputDecoration(
+                                  hintText: "Search Slottix user (name or email)",
+                                  hintStyle: const TextStyle(fontSize: 12.5, color: AppColors.textSecondaryLight),
+                                  prefixIcon: const Icon(Icons.search, size: 18),
+                                  suffixIcon: isSearchingUsers
+                                      ? const Padding(
+                                          padding: EdgeInsets.all(12),
+                                          child: SizedBox(
+                                            width: 14,
+                                            height: 14,
+                                            child: CircularProgressIndicator(strokeWidth: 2),
+                                          ),
+                                        )
+                                      : null,
+                                  filled: true,
+                                  fillColor: AppColors.bgLight,
+                                  isDense: true,
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(AppSizes.radiusMd),
+                                    borderSide: const BorderSide(color: AppColors.borderLight),
+                                  ),
+                                ),
+                              ),
+                              if (userResults.isNotEmpty)
+                                Container(
+                                  margin: const EdgeInsets.only(top: 4),
+                                  constraints: const BoxConstraints(maxHeight: 130),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.white,
+                                    borderRadius: BorderRadius.circular(AppSizes.radiusMd),
+                                    border: Border.all(color: AppColors.borderLight),
+                                  ),
+                                  child: ListView.builder(
+                                    shrinkWrap: true,
+                                    itemCount: userResults.length,
+                                    itemBuilder: (_, idx) {
+                                      final u = userResults[idx];
+                                      return ListTile(
+                                        dense: true,
+                                        title: Text(
+                                          u['name']?.toString() ?? 'User',
+                                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                                        ),
+                                        subtitle: (u['email'] != null && u['email'].toString().isNotEmpty)
+                                            ? Text(
+                                                u['email'].toString(),
+                                                style: const TextStyle(fontSize: 11.5),
+                                              )
+                                            : null,
+                                        onTap: () => setDialogState(() {
+                                          selectedUser = u;
+                                          nameController.text = u['name']?.toString() ?? '';
+                                          emailController.text = u['email']?.toString() ?? '';
+                                          userResults = [];
+                                        }),
+                                      );
+                                    },
+                                  ),
+                                ),
+                              const SizedBox(height: AppSizes.sm),
+                            ],
+                            TextField(
+                              controller: nameController,
+                              decoration: InputDecoration(
+                                hintText: "Player Full Name (optional)",
+                                hintStyle: const TextStyle(fontSize: 12.5, color: AppColors.textSecondaryLight),
+                                filled: true,
+                                fillColor: AppColors.bgLight,
+                                isDense: true,
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(AppSizes.radiusMd),
+                                  borderSide: const BorderSide(color: AppColors.borderLight),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: AppSizes.sm),
+                            TextField(
+                              controller: phoneController,
+                              keyboardType: TextInputType.phone,
+                              decoration: InputDecoration(
+                                hintText: "Phone Number (optional)",
+                                hintStyle: const TextStyle(fontSize: 12.5, color: AppColors.textSecondaryLight),
+                                filled: true,
+                                fillColor: AppColors.bgLight,
+                                isDense: true,
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(AppSizes.radiusMd),
+                                  borderSide: const BorderSide(color: AppColors.borderLight),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: AppSizes.sm),
+                            TextField(
+                              controller: emailController,
+                              keyboardType: TextInputType.emailAddress,
+                              decoration: InputDecoration(
+                                hintText: "Email (optional)",
+                                hintStyle: const TextStyle(fontSize: 12.5, color: AppColors.textSecondaryLight),
+                                filled: true,
+                                fillColor: AppColors.bgLight,
+                                isDense: true,
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(AppSizes.radiusMd),
+                                  borderSide: const BorderSide(color: AppColors.borderLight),
+                                ),
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -1190,6 +1390,16 @@ class _SlotsScreenState extends State<SlotsScreen> {
                                   note: reasonController.text.isNotEmpty
                                       ? reasonController.text
                                       : null,
+                                  userId: selectedUser?['id']?.toString(),
+                                  playerName: nameController.text.trim().isNotEmpty
+                                      ? nameController.text.trim()
+                                      : null,
+                                  playerPhone: phoneController.text.trim().isNotEmpty
+                                      ? phoneController.text.trim()
+                                      : null,
+                                  playerEmail: emailController.text.trim().isNotEmpty
+                                      ? emailController.text.trim()
+                                      : null,
                                 );
                               },
                               child: const Row(
@@ -1215,7 +1425,9 @@ class _SlotsScreenState extends State<SlotsScreen> {
               ),
             ),
           ),
-        );
+        ),
+      ),
+    );
       },
     );
 
@@ -1558,17 +1770,20 @@ class _SlotCard extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: AppSizes.md,
-                  vertical: AppSizes.sm - 2,
+                  vertical: 4,
                 ),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     AppText(
                       text: timeRange,
                       size: 12,
                       color: AppColors.textSecondaryLight,
                       weight: FontWeight.w600,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 2),
                     AppText(
@@ -1576,14 +1791,18 @@ class _SlotCard extends StatelessWidget {
                           "${slot.bookedPlayerName ?? 'Booked'} • ₹${slot.price}",
                       size: 11,
                       color: AppColors.textSecondaryLight,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 2),
                     AppText(
                       text: "${slot.bookedPlayersCount ?? 0} players",
                       size: 10,
                       color: AppColors.borderLight,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: AppSizes.xs - 1),
+                    const SizedBox(height: 2),
                     Row(
                       children: [
                         AppText(
@@ -1638,11 +1857,12 @@ class _SlotCard extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: AppSizes.md,
-                  vertical: AppSizes.sm - 2,
+                  vertical: 4,
                 ),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Row(
                       children: [
@@ -1652,6 +1872,8 @@ class _SlotCard extends StatelessWidget {
                             size: 12,
                             color: AppColors.statusConfirmed,
                             weight: FontWeight.w600,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                         Container(
@@ -1679,14 +1901,18 @@ class _SlotCard extends StatelessWidget {
                       text: "Booked by Owner",
                       size: 11,
                       color: AppColors.statusConfirmed,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 2),
                     AppText(
                       text: slot.blockReason ?? "—",
                       size: 9,
                       color: AppColors.statusConfirmed.withValues(alpha: 0.6),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: AppSizes.xs - 1),
+                    const SizedBox(height: 2),
                     Row(
                       children: [
                         AppText(
@@ -1963,7 +2189,7 @@ class _SlotsSkeleton extends StatelessWidget {
                       gridDelegate:
                           const SliverGridDelegateWithFixedCrossAxisCount(
                             crossAxisCount: 2,
-                            childAspectRatio: 2.2,
+                            mainAxisExtent: 96,
                             crossAxisSpacing: AppSizes.md,
                             mainAxisSpacing: AppSizes.md,
                           ),

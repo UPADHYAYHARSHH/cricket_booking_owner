@@ -124,7 +124,7 @@ class MyApp extends StatelessWidget {
             '/otp': (context) => const OtpScreen(),
             '/document-upload': (context) => const DocumentUploadScreen(),
             '/onboarding/step1': (context) => const Step1PersonalInfoScreen(),
-            '/onboarding/step2': (context) => const Step2DocumentsScreen(),
+            '/onboarding/stein sp2': (context) => const Step2DocumentsScreen(),
             '/onboarding/step3': (context) => const Step3VenueDetailsScreen(),
             '/dashboard': (context) => const MainNavbar(),
             '/add-location': (context) => const LocationFormScreen(),

@@ -378,11 +378,19 @@ class SlotCubit extends Cubit<SlotState> {
     );
   }
 
+  Future<List<Map<String, dynamic>>> searchUsers(String query) {
+    return _slotRepository.searchRegisteredUsers(query);
+  }
+
   /// Books a slot as the owner. Uses optimistic update for instant UI feedback.
   Future<void> bookOwnerSlot(
     DateTime startTime,
     int price, {
     String? note,
+    String? userId,
+    String? playerName,
+    String? playerPhone,
+    String? playerEmail,
   }) async {
     try {
       final localSlotTime = DateTime(
@@ -404,7 +412,9 @@ class SlotCubit extends Cubit<SlotState> {
         'slot_time': slotTimeIso,
         'amount': price,
         'status': 'confirmed',
-        'user_id': null,
+        'user_id': userId,
+        if (playerName != null && playerName.trim().isNotEmpty)
+          'player_name': playerName.trim(),
         'sport_name': sportName,
         'period': period,
         'checked_in': false,
@@ -422,6 +432,10 @@ class SlotCubit extends Cubit<SlotState> {
         sportName: sportName,
         period: period,
         note: note,
+        userId: userId,
+        playerName: playerName,
+        playerPhone: playerPhone,
+        playerEmail: playerEmail,
       );
       _latestBookings =
           _latestBookings.where((b) => b['id'] != placeholder['id']).toList()

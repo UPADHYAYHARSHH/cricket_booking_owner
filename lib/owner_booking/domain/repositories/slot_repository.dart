@@ -5,6 +5,8 @@ abstract class SlotRepository {
 
   Stream<List<Map<String, dynamic>>> watchBookingsForGround(String groundId);
 
+  Future<List<Map<String, dynamic>>> searchRegisteredUsers(String query);
+
   Future<Map<String, dynamic>> insertOwnerBooking({
     required String groundId,
     required String slotTime,
@@ -13,6 +15,10 @@ abstract class SlotRepository {
     required String sportName,
     required String period,
     String? note,
+    String? userId,
+    String? playerName,
+    String? playerPhone,
+    String? playerEmail,
   });
 
   Future<void> deleteOwnerBooking({
