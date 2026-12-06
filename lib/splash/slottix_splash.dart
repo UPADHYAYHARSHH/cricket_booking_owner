@@ -115,7 +115,7 @@ class SlottixSplash extends StatefulWidget {
     required this.variant,
     required this.onReady,
     required this.onDone,
-    this.sound = SplashSound.classicCourt,
+    this.sound = SplashSound.none,
     this.minDuration = const Duration(milliseconds: 2800),
   });
 

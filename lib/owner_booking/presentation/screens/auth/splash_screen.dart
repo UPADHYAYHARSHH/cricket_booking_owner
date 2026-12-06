@@ -76,7 +76,7 @@ class _SplashScreenState extends State<SplashScreen> {
         _pendingState = state;
       },
       child: OwnerMinimalSplash(
-        sound: SplashSound.classicCourt, // same sound as before
+        sound: SplashSound.none, // splash plays silently
         onReady: _onReady,
         onDone: _onDone,
       ),

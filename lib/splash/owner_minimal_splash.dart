@@ -11,7 +11,7 @@ import 'slottix_splash.dart' show SplashSound;
 /// Sequence (seconds after the native splash hands over):
 ///  0.00  plain white (same as the native launch screen)
 ///  0.20  app icon tile pops in with a small overshoot
-///  0.70  "Slottix" rises in
+///  0.70  "Slottix Partner" rises in
 ///  1.00  "Manage bookings." appears word by word
 ///  1.40  "Grow your turf." appears word by word (brand green)
 ///  0.00-2.40  thin green progress line fills along the bottom
@@ -25,7 +25,7 @@ class OwnerMinimalSplash extends StatefulWidget {
     super.key,
     required this.onReady,
     required this.onDone,
-    this.sound = SplashSound.classicCourt,
+    this.sound = SplashSound.none,
     this.minDuration = const Duration(milliseconds: 3000),
   });
 
@@ -134,7 +134,7 @@ class _OwnerMinimalSplashState extends State<OwnerMinimalSplash>
     );
 
     return Semantics(
-      label: 'Slottix Owner. Manage bookings. Grow your turf.',
+      label: 'Slottix Partner. Manage bookings. Grow your turf.',
       child: Scaffold(
         backgroundColor: OwnerMinimalSplash.background,
         body: AnimatedBuilder(
@@ -197,7 +197,7 @@ class _OwnerMinimalSplashState extends State<OwnerMinimalSplash>
                         _rise(
                           title,
                           Text(
-                            'Slottix',
+                            'Slottix Partner',
                             style: GoogleFonts.poppins(
                               fontSize: 30,
                               fontWeight: FontWeight.w700,
