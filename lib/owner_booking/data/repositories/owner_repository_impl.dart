@@ -28,6 +28,21 @@ class OwnerRepositoryImpl implements OwnerRepository {
   }
 
   @override
+  Future<bool> isPhoneRegistered(String phone, {String? excludeUserId}) async {
+    final cleaned = phone.trim().replaceFirst(RegExp(r'^\+91'), '');
+    if (cleaned.isEmpty) return false;
+    var query = _supabase
+        .from('owner_details')
+        .select('id')
+        .or('phone.eq.$cleaned,phone.eq.+91$cleaned');
+    if (excludeUserId != null && excludeUserId.isNotEmpty) {
+      query = query.neq('id', excludeUserId);
+    }
+    final result = await query.limit(1).maybeSingle();
+    return result != null;
+  }
+
+  @override
   Future<void> createOwnerRecord({
     required String userId,
     required String fullName,
@@ -457,14 +472,38 @@ class OwnerRepositoryImpl implements OwnerRepository {
     required String fullName,
     required String phone,
     required String city,
+    String? panUrl,
+    String? aadharUrl,
+    String? aadharBackUrl,
   }) async {
-    await _supabase.from('owner_details').upsert({
+    final payload = <String, dynamic>{
       'id': userId,
       'owner_name': fullName,
       'phone': phone,
       'city': city,
       'updated_at': DateTime.now().toIso8601String(),
-    }, onConflict: 'id');
+    };
+    if (panUrl != null && panUrl.isNotEmpty) {
+      payload['pan_url'] = panUrl;
+    }
+    if (aadharUrl != null && aadharUrl.isNotEmpty) {
+      payload['aadhar_url'] = aadharUrl;
+    }
+    if ((aadharUrl != null && aadharUrl.isNotEmpty) ||
+        (aadharBackUrl != null && aadharBackUrl.isNotEmpty)) {
+      final existing = await getOwnerDetails(userId);
+      final existingKyc = existing?['kyc_config'] is Map
+          ? Map<String, dynamic>.from(existing!['kyc_config'] as Map)
+          : <String, dynamic>{};
+      if (aadharUrl != null && aadharUrl.isNotEmpty) {
+        existingKyc['aadhar_front_url'] = aadharUrl;
+      }
+      if (aadharBackUrl != null && aadharBackUrl.isNotEmpty) {
+        existingKyc['aadhar_back_url'] = aadharBackUrl;
+      }
+      payload['kyc_config'] = existingKyc;
+    }
+    await _supabase.from('owner_details').upsert(payload, onConflict: 'id');
   }
 
   @override

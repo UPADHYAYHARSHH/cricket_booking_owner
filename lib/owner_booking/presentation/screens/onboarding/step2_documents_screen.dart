@@ -18,6 +18,8 @@ import 'package:turfpro_owner/owner_booking/presentation/blocs/auth/auth_cubit.d
 import 'package:turfpro_owner/owner_booking/presentation/blocs/auth/auth_state.dart';
 import 'onboarding_step_indicator.dart';
 
+enum _KycDocType { pan, aadharFront, aadharBack }
+
 class Step2DocumentsScreen extends StatefulWidget {
   const Step2DocumentsScreen({super.key});
 
@@ -34,11 +36,14 @@ class _Step2DocumentsScreenState extends State<Step2DocumentsScreen> {
   final _ifscCtrl = TextEditingController();
 
   File? _panFile;
-  File? _aadharFile;
+  File? _aadharFrontFile;
+  File? _aadharBackFile;
   Uint8List? _panBytes;
-  Uint8List? _aadharBytes;
+  Uint8List? _aadharFrontBytes;
+  Uint8List? _aadharBackBytes;
   String? _panFileName;
-  String? _aadharFileName;
+  String? _aadharFrontFileName;
+  String? _aadharBackFileName;
   bool _isUploading = false;
 
   @override
@@ -51,7 +56,34 @@ class _Step2DocumentsScreenState extends State<Step2DocumentsScreen> {
     super.dispose();
   }
 
-  Future<void> _pickFile(bool isPan) async {
+  void _setSelectedDoc(
+    _KycDocType docType,
+    File? file,
+    Uint8List bytes,
+    String fileName,
+  ) {
+    setState(() {
+      switch (docType) {
+        case _KycDocType.pan:
+          _panFile = file;
+          _panBytes = bytes;
+          _panFileName = fileName;
+          break;
+        case _KycDocType.aadharFront:
+          _aadharFrontFile = file;
+          _aadharFrontBytes = bytes;
+          _aadharFrontFileName = fileName;
+          break;
+        case _KycDocType.aadharBack:
+          _aadharBackFile = file;
+          _aadharBackBytes = bytes;
+          _aadharBackFileName = fileName;
+          break;
+      }
+    });
+  }
+
+  Future<void> _pickFile(_KycDocType docType) async {
     showModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(
@@ -71,17 +103,12 @@ class _Step2DocumentsScreenState extends State<Step2DocumentsScreen> {
                 );
                 if (img != null) {
                   final bytes = await img.readAsBytes();
-                  setState(() {
-                    if (isPan) {
-                      _panFile = File(img.path);
-                      _panBytes = bytes;
-                      _panFileName = img.name;
-                    } else {
-                      _aadharFile = File(img.path);
-                      _aadharBytes = bytes;
-                      _aadharFileName = img.name;
-                    }
-                  });
+                  _setSelectedDoc(
+                    docType,
+                    kIsWeb ? null : File(img.path),
+                    bytes,
+                    img.name,
+                  );
                 }
               },
             ),
@@ -96,17 +123,12 @@ class _Step2DocumentsScreenState extends State<Step2DocumentsScreen> {
                 );
                 if (img != null) {
                   final bytes = await img.readAsBytes();
-                  setState(() {
-                    if (isPan) {
-                      _panFile = File(img.path);
-                      _panBytes = bytes;
-                      _panFileName = img.name;
-                    } else {
-                      _aadharFile = File(img.path);
-                      _aadharBytes = bytes;
-                      _aadharFileName = img.name;
-                    }
-                  });
+                  _setSelectedDoc(
+                    docType,
+                    kIsWeb ? null : File(img.path),
+                    bytes,
+                    img.name,
+                  );
                 }
               },
             ),
@@ -118,21 +140,18 @@ class _Step2DocumentsScreenState extends State<Step2DocumentsScreen> {
                 final result = await FilePicker.pickFiles(
                   type: FileType.custom,
                   allowedExtensions: ['pdf'],
+                  withData: true,
                 );
-                if (result != null && result.files.single.path != null) {
-                  final f = File(result.files.single.path!);
-                  final bytes = await f.readAsBytes();
-                  setState(() {
-                    if (isPan) {
-                      _panFile = f;
-                      _panBytes = bytes;
-                      _panFileName = result.files.single.name;
-                    } else {
-                      _aadharFile = f;
-                      _aadharBytes = bytes;
-                      _aadharFileName = result.files.single.name;
-                    }
-                  });
+                if (result != null && result.files.isNotEmpty) {
+                  final picked = result.files.single;
+                  final file = (!kIsWeb && picked.path != null)
+                      ? File(picked.path!)
+                      : null;
+                  final bytes = picked.bytes ??
+                      (file != null ? await file.readAsBytes() : null);
+                  if (bytes != null) {
+                    _setSelectedDoc(docType, file, bytes, picked.name);
+                  }
                 }
               },
             ),
@@ -234,12 +253,17 @@ class _Step2DocumentsScreenState extends State<Step2DocumentsScreen> {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
-    if (_panFile == null && _panBytes == null || _aadharFile == null && _aadharBytes == null) {
+    final hasPan = _panFile != null || _panBytes != null;
+    final hasAadharFront = _aadharFrontFile != null || _aadharFrontBytes != null;
+    final hasAadharBack = _aadharBackFile != null || _aadharBackBytes != null;
+    if (!hasPan || !hasAadharFront || !hasAadharBack) {
       toastification.show(
         context: context,
         type: ToastificationType.error,
         title: const Text('Error'),
-        description: const Text('Please upload both PAN and Aadhar.'),
+        description: const Text(
+          'Please upload PAN Card, Aadhar Front, and Aadhar Back.',
+        ),
         autoCloseDuration: const Duration(seconds: 4),
       );
       return;
@@ -278,18 +302,36 @@ class _Step2DocumentsScreenState extends State<Step2DocumentsScreen> {
     }
 
     try {
-      final panUrl = await _uploadFile(_panFile, _panBytes, _panFileName, 'pan');
-      final aadharUrl = await _uploadFile(_aadharFile, _aadharBytes, _aadharFileName, 'aadhar');
+      final panUrl = await _uploadFile(
+        _panFile,
+        _panBytes,
+        _panFileName,
+        'pan',
+      );
+      final aadharFrontUrl = await _uploadFile(
+        _aadharFrontFile,
+        _aadharFrontBytes,
+        _aadharFrontFileName,
+        'aadhar_front',
+      );
+      final aadharBackUrl = await _uploadFile(
+        _aadharBackFile,
+        _aadharBackBytes,
+        _aadharBackFileName,
+        'aadhar_back',
+      );
 
       if (mounted) {
         await context.read<AuthCubit>().saveStep2(
           businessName: _businessNameCtrl.text.trim(),
           panUrl: panUrl,
-          aadharUrl: aadharUrl,
+          aadharUrl: aadharFrontUrl,
           bankDetails: {
             'account_name': _accNameCtrl.text.trim(),
             'account_number': _accNumberCtrl.text.trim(),
             'ifsc_code': _ifscCtrl.text.trim().toUpperCase(),
+            'aadhar_front_url': aadharFrontUrl,
+            'aadhar_back_url': aadharBackUrl,
           },
         );
       }
@@ -391,7 +433,7 @@ class _Step2DocumentsScreenState extends State<Step2DocumentsScreen> {
                   const SizedBox(height: AppSizes.xl),
 
                   const AppText(
-                    text: 'KYC Documents',
+                    text: 'KYC Documents (Photo or PDF)',
                     size: 14,
                     weight: FontWeight.w600,
                   ),
@@ -400,24 +442,35 @@ class _Step2DocumentsScreenState extends State<Step2DocumentsScreen> {
                     children: [
                       Expanded(
                         child: _buildDocCard(
-                          'PAN Card',
-                          _panFile,
-                          _panBytes,
-                          _panFileName,
-                          () => _pickFile(true),
+                          'Aadhar Front',
+                          _aadharFrontFile,
+                          _aadharFrontBytes,
+                          _aadharFrontFileName,
+                          () => _pickFile(_KycDocType.aadharFront),
                         ),
                       ),
                       const SizedBox(width: AppSizes.md),
                       Expanded(
                         child: _buildDocCard(
-                          'Aadhar Card',
-                          _aadharFile,
-                          _aadharBytes,
-                          _aadharFileName,
-                          () => _pickFile(false),
+                          'Aadhar Back',
+                          _aadharBackFile,
+                          _aadharBackBytes,
+                          _aadharBackFileName,
+                          () => _pickFile(_KycDocType.aadharBack),
                         ),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: AppSizes.md),
+                  SizedBox(
+                    width: double.infinity,
+                    child: _buildDocCard(
+                      'PAN Card',
+                      _panFile,
+                      _panBytes,
+                      _panFileName,
+                      () => _pickFile(_KycDocType.pan),
+                    ),
                   ),
                   const SizedBox(height: AppSizes.xl),
 
@@ -518,22 +571,27 @@ class _Step2DocumentsScreenState extends State<Step2DocumentsScreen> {
         ),
         child: hasFile
             ? (isPdf
-                  ? const Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.picture_as_pdf,
-                          color: AppColors.primaryDarkGreen,
-                          size: 32,
-                        ),
-                        SizedBox(height: 8),
-                        AppText(
-                          text: 'PDF Uploaded',
-                          size: 12,
-                          weight: FontWeight.w600,
-                          color: AppColors.primaryDarkGreen,
-                        ),
-                      ],
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(
+                            Icons.picture_as_pdf,
+                            color: AppColors.primaryDarkGreen,
+                            size: 32,
+                          ),
+                          const SizedBox(height: 6),
+                          AppText(
+                            text: fileName ?? 'PDF Uploaded',
+                            size: 12,
+                            weight: FontWeight.w600,
+                            color: AppColors.primaryDarkGreen,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
                     )
                   : ClipRRect(
                       borderRadius: BorderRadius.circular(10),
@@ -555,13 +613,20 @@ class _Step2DocumentsScreenState extends State<Step2DocumentsScreen> {
                   const Icon(
                     Icons.upload_file,
                     color: AppColors.textSecondaryLight,
-                    size: 32,
+                    size: 30,
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
                   AppText(
                     text: label,
                     size: 13,
+                    weight: FontWeight.w600,
                     color: AppColors.textPrimaryLight,
+                  ),
+                  const SizedBox(height: 2),
+                  const AppText(
+                    text: 'Photo or PDF',
+                    size: 11,
+                    color: AppColors.textSecondaryLight,
                   ),
                 ],
               ),

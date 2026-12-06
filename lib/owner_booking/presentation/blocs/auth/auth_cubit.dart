@@ -58,6 +58,16 @@ class AuthCubit extends Cubit<AuthState> {
         return;
       }
 
+      final isPhoneUsed = await _ownerRepository.isPhoneRegistered(phone);
+      if (isPhoneUsed) {
+        emit(
+          AuthError(
+            'This phone number is already registered. Please use a different number or login.',
+          ),
+        );
+        return;
+      }
+
       try {
         await _authRepository.signUp(
           email: email,
@@ -262,6 +272,9 @@ class AuthCubit extends Cubit<AuthState> {
     required String fullName,
     required String phone,
     required String city,
+    String? panUrl,
+    String? aadharUrl,
+    String? aadharBackUrl,
   }) async {
     emit(AuthLoading());
     final user = _authRepository.currentUser;
@@ -270,18 +283,33 @@ class AuthCubit extends Cubit<AuthState> {
       return;
     }
     try {
+      final isPhoneUsed = await _ownerRepository.isPhoneRegistered(
+        phone,
+        excludeUserId: user.uid,
+      );
+      if (isPhoneUsed) {
+        emit(
+          AuthError(
+            'This phone number is already registered with another account.',
+          ),
+        );
+        return;
+      }
       await _ownerRepository.saveStep1(
         userId: user.uid,
         fullName: fullName,
         phone: phone,
         city: city,
+        panUrl: panUrl,
+        aadharUrl: aadharUrl,
+        aadharBackUrl: aadharBackUrl,
       );
       await _emitOnboardingStep(user.uid);
-      // Save appeared to succeed but step gate still thinks personal info is incomplete
+      // Save appeared to succeed but step gate still thinks registration is incomplete
       if (!isClosed && state is AuthStep1Required) {
         emit(
           AuthError(
-            'Could not save personal details. Please select a city from the list and try again.',
+            'Could not save registration details. Please check your inputs and documents and try again.',
           ),
         );
       }
@@ -380,6 +408,17 @@ class AuthCubit extends Cubit<AuthState> {
       final locations = await _locationRepository.getOwnerLocations(userId);
       print('DEBUG [AuthCubit._emitOnboardingStep]: Found ${locations.length} locations for user: $userId');
       if (locations.isEmpty) {
+        final panUrl = _asTrimmedString(d?['pan_url']);
+        final aadharUrl = _asTrimmedString(d?['aadhar_url']);
+        final kycConfig = d?['kyc_config'];
+        final aadharBackUrl = kycConfig is Map
+            ? _asTrimmedString(kycConfig['aadhar_back_url'])
+            : '';
+        if (panUrl.isEmpty || aadharUrl.isEmpty || aadharBackUrl.isEmpty) {
+          print('DEBUG [AuthCubit._emitOnboardingStep]: KYC docs missing -> emitting AuthStep1Required');
+          emit(AuthStep1Required());
+          return;
+        }
         print('DEBUG [AuthCubit._emitOnboardingStep]: locations.isEmpty -> emitting AuthLocationRequired');
         emit(AuthLocationRequired());
         return;

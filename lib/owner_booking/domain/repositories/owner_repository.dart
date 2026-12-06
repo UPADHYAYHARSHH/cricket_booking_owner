@@ -2,6 +2,7 @@ abstract class OwnerRepository {
   Future<Map<String, dynamic>?> getOwnerDetails(String userId);
 
   Future<bool> isEmailRegistered(String email);
+  Future<bool> isPhoneRegistered(String phone, {String? excludeUserId});
 
   Future<void> createOwnerRecord({
     required String userId,
@@ -104,12 +105,15 @@ abstract class OwnerRepository {
 
   // ── 3-Step Onboarding ──
 
-  /// Step 1: Save personal info (name, phone, city)
+  /// Step 1: Save personal info (name, phone, city) and optional KYC docs
   Future<void> saveStep1({
     required String userId,
     required String fullName,
     required String phone,
     required String city,
+    String? panUrl,
+    String? aadharUrl,
+    String? aadharBackUrl,
   });
 
   /// Step 2: Save KYC documents (business name, PAN, Aadhar, bank details)
