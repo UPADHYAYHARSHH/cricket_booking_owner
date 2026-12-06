@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:turfpro_owner/common/constants/colors.dart';
 import 'package:turfpro_owner/common/constants/size_constants.dart';
 
@@ -16,6 +17,7 @@ class AppTextField extends StatelessWidget {
   final VoidCallback? onTap;
   final ValueChanged<String>? onChanged;
   final String? initialValue;
+  final List<TextInputFormatter>? inputFormatters;
 
   const AppTextField({
     super.key,
@@ -32,6 +34,7 @@ class AppTextField extends StatelessWidget {
     this.onTap,
     this.onChanged,
     this.initialValue,
+    this.inputFormatters,
   });
 
   @override
@@ -46,6 +49,7 @@ class AppTextField extends StatelessWidget {
       validator: validator,
       onTap: onTap,
       onChanged: onChanged,
+      inputFormatters: inputFormatters,
       style: TextStyle(
         fontSize: 14,
         color: Theme.of(context).colorScheme.onSurface,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:hugeicons/hugeicons.dart';
@@ -1297,6 +1298,10 @@ class _SlotsScreenState extends State<SlotsScreen> {
                             TextField(
                               controller: phoneController,
                               keyboardType: TextInputType.phone,
+                              inputFormatters: [
+                                FilteringTextInputFormatter.digitsOnly,
+                                LengthLimitingTextInputFormatter(10),
+                              ],
                               decoration: InputDecoration(
                                 hintText: "Phone Number (optional)",
                                 hintStyle: const TextStyle(fontSize: 12.5, color: AppColors.textSecondaryLight),
@@ -1383,6 +1388,19 @@ class _SlotsScreenState extends State<SlotsScreen> {
                                 ),
                               ),
                               onPressed: () {
+                                final phone = phoneController.text.trim();
+                                if (phone.isNotEmpty &&
+                                    !RegExp(r'^[6-9]\d{9}$').hasMatch(phone)) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'Enter a valid 10-digit number starting with 6-9',
+                                      ),
+                                      behavior: SnackBarBehavior.floating,
+                                    ),
+                                  );
+                                  return;
+                                }
                                 Navigator.of(ctx).pop();
                                 context.read<SlotCubit>().bookOwnerSlot(
                                   slot.startTime,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:turfpro_owner/common/services/notification_service.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
@@ -163,16 +164,17 @@ class _Step1PersonalInfoScreenState extends State<Step1PersonalInfoScreen> {
                           controller: _phoneCtrl,
                           prefixIcon: Icons.phone_outlined,
                           keyboardType: TextInputType.phone,
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                            LengthLimitingTextInputFormatter(10),
+                          ],
                           validator: (v) {
                             if (v == null || v.trim().isEmpty) {
                               return 'Phone is required';
                             }
-                            final digits = v.trim().replaceAll(
-                              RegExp(r'\D'),
-                              '',
-                            );
-                            if (digits.length < 10) {
-                              return 'Enter a valid phone number';
+                            final digits = v.trim();
+                            if (!RegExp(r'^[6-9]\d{9}$').hasMatch(digits)) {
+                              return 'Enter a valid 10-digit number starting with 6-9';
                             }
                             return null;
                           },

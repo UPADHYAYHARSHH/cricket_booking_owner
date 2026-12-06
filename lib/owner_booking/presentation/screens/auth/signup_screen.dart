@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:turfpro_owner/owner_booking/presentation/blocs/auth/auth_cubit.dart';
 import 'package:turfpro_owner/owner_booking/presentation/blocs/auth/auth_state.dart';
@@ -64,8 +65,8 @@ class _SignupScreenState extends State<SignupScreen> {
     if (phone.isEmpty) {
       setState(() => phoneError = "Phone number is required");
       isValid = false;
-    } else if (phone.length != 10 || int.tryParse(phone) == null) {
-      setState(() => phoneError = "Enter a valid 10-digit number");
+    } else if (!RegExp(r'^[6-9]\d{9}$').hasMatch(phone)) {
+      setState(() => phoneError = "Enter a valid 10-digit number starting with 6-9");
       isValid = false;
     }
 
@@ -229,6 +230,10 @@ class _SignupScreenState extends State<SignupScreen> {
                                 controller: phoneController,
                                 keyboardType: TextInputType.phone,
                                 maxLength: 10,
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.digitsOnly,
+                                  LengthLimitingTextInputFormatter(10),
+                                ],
                                 decoration: InputDecoration(
                                   counterText: "",
                                   hintText: "Enter 10 digit number",

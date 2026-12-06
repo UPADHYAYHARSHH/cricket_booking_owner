@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:toastification/toastification.dart';
 import 'package:turfpro_owner/common/constants/colors.dart';
@@ -158,6 +159,19 @@ class _EditOwnerProfileScreenState extends State<EditOwnerProfileScreen> {
               hint: 'Enter your phone number',
               icon: Icons.phone_outlined,
               keyboardType: TextInputType.phone,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(10),
+              ],
+              validator: (v) {
+                if (v == null || v.trim().isEmpty) {
+                  return 'Phone number is required';
+                }
+                if (!RegExp(r'^[6-9]\d{9}$').hasMatch(v.trim())) {
+                  return 'Enter a valid 10-digit number starting with 6-9';
+                }
+                return null;
+              },
             ),
             const SizedBox(height: AppSizes.xxxxl),
 
@@ -204,11 +218,13 @@ class _EditOwnerProfileScreenState extends State<EditOwnerProfileScreen> {
     TextInputType? keyboardType,
     String? Function(String?)? validator,
     IconData? icon,
+    List<TextInputFormatter>? inputFormatters,
   }) {
     return TextFormField(
       controller: ctrl,
       keyboardType: keyboardType,
       validator: validator,
+      inputFormatters: inputFormatters,
       style: const TextStyle(
         fontSize: 15,
         fontWeight: FontWeight.w600,
