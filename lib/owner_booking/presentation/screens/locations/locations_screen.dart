@@ -186,13 +186,11 @@ class _LocationsScreenState extends State<LocationsScreen>
     return Scaffold(
       backgroundColor: AppColors.bgLight,
       appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(100),
+        preferredSize: const Size.fromHeight(64),
         child: Container(
-          padding: EdgeInsets.only(
-            top: MediaQuery.of(context).padding.top,
-            left: AppSizes.lg,
-            right: AppSizes.lg,
-            bottom: AppSizes.lg,
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSizes.lg,
+            vertical: AppSizes.sm,
           ),
           decoration: const BoxDecoration(
             gradient: LinearGradient(

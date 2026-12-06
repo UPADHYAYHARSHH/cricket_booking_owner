@@ -14,10 +14,12 @@ class RatingsScreen extends StatefulWidget {
 }
 
 class _RatingsScreenState extends State<RatingsScreen> {
+  static const String _allLocationsId = 'ALL';
+
   bool _isLoadingLocations = true;
   bool _isLoadingReviews = false;
   List<Map<String, dynamic>> _locations = [];
-  Map<String, dynamic>? _selectedLocation;
+  String _selectedLocationId = _allLocationsId;
   List<Map<String, dynamic>> _reviews = [];
 
   @override
@@ -41,8 +43,8 @@ class _RatingsScreenState extends State<RatingsScreen> {
           _locations = List<Map<String, dynamic>>.from(response);
           _isLoadingLocations = false;
           if (_locations.isNotEmpty) {
-            _selectedLocation = _locations.first;
-            _fetchReviews(_selectedLocation!['id']);
+            _selectedLocationId = _allLocationsId;
+            _fetchReviews(_allLocationsId);
           }
         });
       }
@@ -55,13 +57,17 @@ class _RatingsScreenState extends State<RatingsScreen> {
   }
 
   Future<void> _fetchReviews(String locationId) async {
+    if (_locations.isEmpty) return;
     setState(() => _isLoadingReviews = true);
     try {
-      final response = await Supabase.instance.client
-          .from('location_reviews')
-          .select()
-          .eq('location_id', locationId)
-          .order('created_at', ascending: false);
+      final baseQuery = Supabase.instance.client.from('location_reviews').select();
+      final filteredQuery = locationId == _allLocationsId
+          ? baseQuery.inFilter(
+              'location_id',
+              _locations.map((l) => l['id']).toList(),
+            )
+          : baseQuery.eq('location_id', locationId);
+      final response = await filteredQuery.order('created_at', ascending: false);
 
       if (mounted) {
         List<Map<String, dynamic>> rawReviews = List<Map<String, dynamic>>.from(response);
@@ -171,24 +177,33 @@ class _RatingsScreenState extends State<RatingsScreen> {
             ),
             child: DropdownButtonHideUnderline(
               child: DropdownButton<String>(
-                value: _selectedLocation?['id'],
+                value: _selectedLocationId,
                 isExpanded: true,
                 icon: const Icon(Icons.keyboard_arrow_down, color: AppColors.primaryDarkGreen),
-                items: _locations.map((loc) {
-                  return DropdownMenuItem<String>(
-                    value: loc['id'],
+                items: [
+                  const DropdownMenuItem<String>(
+                    value: _allLocationsId,
                     child: AppText(
-                      text: loc['name'] ?? 'Unnamed Location',
+                      text: 'All',
                       size: 15,
                       weight: FontWeight.w600,
                     ),
-                  );
-                }).toList(),
+                  ),
+                  ..._locations.map((loc) {
+                    return DropdownMenuItem<String>(
+                      value: loc['id'].toString(),
+                      child: AppText(
+                        text: loc['name'] ?? 'Unnamed Location',
+                        size: 15,
+                        weight: FontWeight.w600,
+                      ),
+                    );
+                  }),
+                ],
                 onChanged: (newId) {
-                  if (newId != null && newId != _selectedLocation?['id']) {
-                    final newLoc = _locations.firstWhere((l) => l['id'] == newId);
+                  if (newId != null && newId != _selectedLocationId) {
                     setState(() {
-                      _selectedLocation = newLoc;
+                      _selectedLocationId = newId;
                     });
                     _fetchReviews(newId);
                   }
@@ -197,15 +212,43 @@ class _RatingsScreenState extends State<RatingsScreen> {
             ),
           ),
           const SizedBox(height: AppSizes.md),
-          if (_selectedLocation != null) _buildOverallRatingCard(),
+          if (_locations.isNotEmpty) _buildOverallRatingCard(),
         ],
       ),
     );
   }
 
   Widget _buildOverallRatingCard() {
-    final rating = (_selectedLocation!['rating'] as num?)?.toDouble() ?? 0.0;
-    final reviewsCount = _selectedLocation!['total_reviews'] ?? 0;
+    double rating = 0.0;
+    int reviewsCount = 0;
+
+    if (_selectedLocationId == _allLocationsId) {
+      int totalReviewsSum = 0;
+      double weightedSum = 0.0;
+      for (final loc in _locations) {
+        final r = (loc['rating'] as num?)?.toDouble() ?? 0.0;
+        final c = (loc['total_reviews'] as num?)?.toInt() ?? 0;
+        totalReviewsSum += c;
+        weightedSum += r * c;
+      }
+      reviewsCount = totalReviewsSum > 0 ? totalReviewsSum : _reviews.length;
+      if (totalReviewsSum > 0) {
+        rating = weightedSum / totalReviewsSum;
+      } else if (_reviews.isNotEmpty) {
+        final sum = _reviews.fold<double>(
+          0.0,
+          (acc, r) => acc + ((r['rating'] as num?)?.toDouble() ?? 0.0),
+        );
+        rating = sum / _reviews.length;
+      }
+    } else {
+      final loc = _locations.firstWhere(
+        (l) => l['id'].toString() == _selectedLocationId,
+        orElse: () => _locations.first,
+      );
+      rating = (loc['rating'] as num?)?.toDouble() ?? 0.0;
+      reviewsCount = (loc['total_reviews'] as num?)?.toInt() ?? 0;
+    }
 
     return Container(
       padding: const EdgeInsets.all(AppSizes.lg),
