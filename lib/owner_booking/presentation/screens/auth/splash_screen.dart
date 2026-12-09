@@ -20,12 +20,17 @@ class _SplashScreenState extends State<SplashScreen> {
   AuthState? _pendingState;
 
   Future<void> _onReady() async {
+    final authCubit = context.read<AuthCubit>();
+    await Future.wait([
+      AppConfigService.instance
+          .load()
+          .timeout(const Duration(seconds: 4), onTimeout: () {}),
+      Future(() => authCubit.init()),
+    ]);
+
     if (AppConfigService.instance.ownerAppMaintenance) {
       return;
     }
-
-    final authCubit = context.read<AuthCubit>();
-    authCubit.init();
 
     if (_isFinalState(authCubit.state)) {
       _pendingState = authCubit.state;
